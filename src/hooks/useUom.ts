@@ -1,6 +1,9 @@
 import { useQuery, keepPreviousData, useQueryClient, useMutation } from '@tanstack/react-query'
 import type { CreateUomFormInterface, UomInterface } from '@/interface/uomInterface'
 import { createUom, deleteUom, getUomById, uomList, updateUom } from '@/api/uomApi'
+import type { AxiosError } from 'axios'
+import { toast } from 'sonner'
+import { useTranslation } from '@/hooks/useTranslation'
 
 // query keys
 const UOM_KEYS = {
@@ -74,6 +77,7 @@ export const useUpdateUom = (shopId: string) => {
 // del
 export const useDeleteUom = (shopId: string) => {
     const queryClient = useQueryClient()
+    const { t: tToast } = useTranslation('toast')
 
     return useMutation({
         mutationFn: ({ id }: { id: string }) =>
@@ -106,10 +110,11 @@ export const useDeleteUom = (shopId: string) => {
         },
 
         // rollback on error
-        onError: (_err, _vars, context) => {
+        onError: (err: AxiosError<{ message?: string }>, _vars, context) => {
             context?.previousQueries?.forEach(([key, data]) => {
                 queryClient.setQueryData(key, data)
             })
+            toast.error(err?.response?.data?.message || tToast('uom.deleteFailed'))
         },
 
         // final sync

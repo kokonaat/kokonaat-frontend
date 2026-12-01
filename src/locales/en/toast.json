@@ -100,7 +100,8 @@
     "created": "UOM created successfully",
     "updateFailed": "Update failed",
     "createFailed": "Create failed",
-    "deleted": "UOM deleted successfully"
+    "deleted": "UOM deleted successfully",
+    "deleteFailed": "Delete failed"
   },
   "user": {
     "created": "Employee created successfully",

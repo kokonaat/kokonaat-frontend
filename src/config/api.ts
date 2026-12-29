@@ -92,6 +92,7 @@ export const apiEndpoints: ApiEndpoints = {
     createUser: '/user/add-user-to-shop',
     updateEmployee: '/user/update-employee',
     resetEmployeePassword: '/user/reset-employee-password',
+    deleteEmployee: '/user/delete-user',
     employeePermissions: '/user/employee-permissions',
     modulePermissions: '/user/permissions/modules',
     changePassword: '/user/change-password',

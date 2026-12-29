@@ -58,6 +58,14 @@ export const updateEmployee = async (payload: UpdateEmployeeRequest) => {
     return res.data
 }
 
+// Soft delete on the API: removes the employee from the shop and deactivates their login
+export const deleteEmployee = async ({ userId, shopId }: { userId: string; shopId: string }) => {
+    const res = await axiosInstance.delete(apiEndpoints.user.deleteEmployee, {
+        params: { userId, shopId },
+    })
+    return res.data
+}
+
 export const resetEmployeePassword = async (
     payload: ResetEmployeePasswordRequest
 ) => {

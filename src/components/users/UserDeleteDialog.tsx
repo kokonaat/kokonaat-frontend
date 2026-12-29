@@ -2,13 +2,16 @@
 
 import { useState } from 'react'
 import { AlertTriangle } from 'lucide-react'
-import { showSubmittedData } from './ShowSubmittedData'
+import type { AxiosError } from 'axios'
+import { toast } from 'sonner'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import type { UserListItem } from '@/interface/userInterface'
 import { useTranslation } from '@/hooks/useTranslation'
+import { useDeleteEmployee } from '@/hooks/useUser'
+import { useShopStore } from '@/stores/shopStore'
 
 type UserDeleteDialogProps = {
     open: boolean
@@ -23,12 +26,26 @@ export function UsersDeleteDialog({
 }: UserDeleteDialogProps) {
     const { t } = useTranslation('users')
     const [value, setValue] = useState('')
+    const shopId = useShopStore((s) => s.currentShopId)
+    const deleteMutation = useDeleteEmployee()
 
     const handleDelete = () => {
-        if (value.trim() !== currentRow.name) return
+        if (value.trim() !== currentRow.name || !shopId) return
 
-        onOpenChange(false)
-        showSubmittedData(currentRow, t('deleteDialog.successMessage'))
+        deleteMutation.mutate(
+            { userId: currentRow.id, shopId },
+            {
+                onSuccess: () => {
+                    onOpenChange(false)
+                    setValue('')
+                    toast.success(`${t('deleteDialog.successMessage')} ${currentRow.name}`)
+                },
+                onError: (err) => {
+                    const e = err as AxiosError<{ message?: string }>
+                    toast.error(e.response?.data?.message || t('multiDelete.error'))
+                },
+            }
+        )
     }
 
     return (
@@ -36,7 +53,7 @@ export function UsersDeleteDialog({
             open={open}
             onOpenChange={onOpenChange}
             handleConfirm={handleDelete}
-            disabled={value.trim() !== currentRow.name}
+            disabled={value.trim() !== currentRow.name || deleteMutation.isPending}
             title={
                 <span className='text-destructive'>
                     <AlertTriangle

@@ -24,6 +24,7 @@
       "phone": "Phone",
       "role": "Role",
       "createdAt": "Created At",
+      "status": "Status",
       "selectAll": "Select all",
       "selectRow": "Select row"
     },
@@ -82,13 +83,19 @@
   },
   "deleteDialog": {
     "title": "Delete User",
-    "description": "Are you sure you want to delete {{name}}? This action will permanently remove the user from the system. This cannot be undone.",
+    "description": "Are you sure you want to delete {{name}}? They will be removed from this shop and will no longer be able to log in.",
     "usernameLabel": "Username:",
     "usernamePlaceholder": "Enter username to confirm deletion.",
     "warningTitle": "Warning!",
-    "warningDescription": "Please be careful, this operation can not be rolled back.",
+    "warningDescription": "Their past records stay, but they lose access immediately.",
     "confirm": "Delete",
     "successMessage": "The following user has been deleted:"
+  },
+  "status": {
+    "active": "Active",
+    "inactive": "Inactive",
+    "activate": "Activate",
+    "deactivate": "Deactivate"
   },
   "bulkActions": {
     "inviteSelected": "Invite selected users",
@@ -109,7 +116,7 @@
     "title": "Delete {{count}} {{entity}}",
     "entityPlural": "users",
     "entitySingular": "user",
-    "description": "Are you sure you want to delete the selected users? This action cannot be undone.",
+    "description": "Are you sure you want to delete the selected users? They will be removed from this shop and will no longer be able to log in.",
     "confirmTyping": "Confirm by typing \"DELETE\":",
     "confirmPlaceholder": "Type \"DELETE\" to confirm.",
     "loading": "Deleting users...",

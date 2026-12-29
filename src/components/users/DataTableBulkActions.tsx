@@ -12,6 +12,11 @@ import { BulkActionsToolbar } from '@/components/bulk-actions-toolbar'
 import { type User } from '../../features/users/data/schema'
 import { UsersMultiDeleteDialog } from './UsersMultiDeleteDialog'
 import { useTranslation } from '@/hooks/useTranslation'
+import { useIsShopOwner } from '@/hooks/useShopPermissions'
+import { useUpdateEmployee } from '@/hooks/useUser'
+import { useShopStore } from '@/stores/shopStore'
+import { useUserStore } from '@/stores/userStore'
+import type { UserListItem } from '@/interface/userInterface'
 
 type DataTableBulkActionsProps<TData> = {
   table: Table<TData>
@@ -24,21 +29,35 @@ export function DataTableBulkActions<TData>({
 }: DataTableBulkActionsProps<TData>) {
   const { t } = useTranslation('users')
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+  const isShopOwner = useIsShopOwner()
+  const shopId = useShopStore((s) => s.currentShopId)
+  const currentUserId = useUserStore((s) => s.user?.id)
+  const { mutateAsync: updateEmployee } = useUpdateEmployee()
   const selectedRows = table.getFilteredSelectedRowModel().rows
 
   const handleBulkStatusChange = (status: 'active' | 'inactive') => {
-    const selectedUsers = selectedRows.map((row) => row.original as User)
-    toast.promise(sleep(2000), {
-      loading: status === 'active' ? t('bulkActions.activating') : t('bulkActions.deactivating'),
-      success: () => {
-        table.resetRowSelection()
-        return status === 'active'
-          ? t('bulkActions.activated', { count: selectedUsers.length })
-          : t('bulkActions.deactivated', { count: selectedUsers.length })
-      },
-      error: status === 'active' ? t('bulkActions.activatingError') : t('bulkActions.deactivatingError'),
+    if (!shopId) return
+    const isActive = status === 'active'
+    // Skip yourself (the owner) — the API rejects changes to the owner account
+    const users = selectedRows
+      .map((row) => row.original as UserListItem)
+      .filter((u) => u.id !== currentUserId && !!u.isActive !== isActive)
+
+    const run = Promise.allSettled(
+      users.map((u) => updateEmployee({ userId: u.id, shopId, isActive }))
+    ).then((results) => {
+      table.resetRowSelection()
+      const done = results.filter((r) => r.status === 'fulfilled').length
+      if (users.length > 0 && done === 0) throw new Error()
+      return done
     })
-    table.resetRowSelection()
+
+    toast.promise(run, {
+      loading: isActive ? t('bulkActions.activating') : t('bulkActions.deactivating'),
+      success: (count) =>
+        isActive ? t('bulkActions.activated', { count }) : t('bulkActions.deactivated', { count }),
+      error: isActive ? t('bulkActions.activatingError') : t('bulkActions.deactivatingError'),
+    })
   }
 
   const handleBulkInvite = () => {
@@ -76,6 +95,8 @@ export function DataTableBulkActions<TData>({
           </TooltipContent>
         </Tooltip>
 
+        {isShopOwner && (
+          <>
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
@@ -113,8 +134,11 @@ export function DataTableBulkActions<TData>({
             <p>{t('bulkActions.deactivateSelected')}</p>
           </TooltipContent>
         </Tooltip>
+          </>
+        )}
 
-        <Tooltip>
+        {isShopOwner && (
+          <Tooltip>
           <TooltipTrigger asChild>
             <Button
               variant='destructive'
@@ -132,13 +156,16 @@ export function DataTableBulkActions<TData>({
             <p>{t('bulkActions.deleteSelected')}</p>
           </TooltipContent>
         </Tooltip>
+        )}
       </BulkActionsToolbar>
 
-      <UsersMultiDeleteDialog
-        table={table}
-        open={showDeleteConfirm}
-        onOpenChange={setShowDeleteConfirm}
-      />
+      {isShopOwner && (
+        <UsersMultiDeleteDialog
+          table={table}
+          open={showDeleteConfirm}
+          onOpenChange={setShowDeleteConfirm}
+        />
+      )}
     </>
   )
 }

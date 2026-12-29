@@ -7,6 +7,10 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { useTranslation } from '@/hooks/useTranslation'
+import { useDeleteEmployee } from '@/hooks/useUser'
+import { useShopStore } from '@/stores/shopStore'
+import { useUserStore } from '@/stores/userStore'
+import type { UserListItem } from '@/interface/userInterface'
 
 type UserMultiDeleteDialogProps<TData> = {
     open: boolean
@@ -16,8 +20,6 @@ type UserMultiDeleteDialogProps<TData> = {
 
 const CONFIRM_WORD = 'DELETE'
 
-const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
-
 export function UsersMultiDeleteDialog<TData>({
     open,
     onOpenChange,
@@ -25,6 +27,9 @@ export function UsersMultiDeleteDialog<TData>({
 }: UserMultiDeleteDialogProps<TData>) {
     const { t } = useTranslation('users')
     const [value, setValue] = useState('')
+    const shopId = useShopStore((s) => s.currentShopId)
+    const currentUserId = useUserStore((s) => s.user?.id)
+    const deleteMutation = useDeleteEmployee()
 
     const selectedRows = table.getFilteredSelectedRowModel().rows
     const entityKey = selectedRows.length > 1 ? 'entityPlural' : 'entitySingular'
@@ -35,17 +40,32 @@ export function UsersMultiDeleteDialog<TData>({
             return
         }
 
-        onOpenChange(false)
+        if (!shopId) return
 
-        toast.promise(sleep(2000), {
+        // Never send yourself (the owner) — the API would reject it anyway
+        const users = selectedRows
+            .map((row) => row.original as UserListItem)
+            .filter((u) => u.id !== currentUserId)
+
+        onOpenChange(false)
+        setValue('')
+
+        const run = Promise.allSettled(
+            users.map((u) => deleteMutation.mutateAsync({ userId: u.id, shopId }))
+        ).then((results) => {
+            table.resetRowSelection()
+            const deleted = results.filter((r) => r.status === 'fulfilled').length
+            if (deleted === 0) throw new Error()
+            return deleted
+        })
+
+        toast.promise(run, {
             loading: t('multiDelete.loading'),
-            success: () => {
-                table.resetRowSelection()
-                return t('multiDelete.success', {
-                    count: selectedRows.length,
-                    entity: t(`multiDelete.${entityKey}`),
-                })
-            },
+            success: (deleted) =>
+                t('multiDelete.success', {
+                    count: deleted,
+                    entity: t(`multiDelete.${deleted > 1 ? 'entityPlural' : 'entitySingular'}`),
+                }),
             error: t('multiDelete.error'),
         })
     }

@@ -249,10 +249,7 @@ const TransactionLedger = () => {
 
                       <Button
                         onClick={async () => {
-                          await generatePDF(tExport, entity as Entity, transactions, {
-                            totalAmount,
-                            totalPaid,
-                          })
+                          await generatePDF(tExport, entity as Entity, transactions)
                         }}
                         variant="default"
                         className="gap-2"

@@ -32,6 +32,8 @@ const UomDialogs = () => {
               name: currentRow.name,
               description: currentRow.description,
               shopId: currentRow.shopId,
+              baseQuantity: currentRow.baseQuantity ?? null,
+              baseUomId: currentRow.baseUom?.id ?? null,
             }}
             onSave={() => setOpen(null)}
           />

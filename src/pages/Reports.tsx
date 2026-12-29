@@ -87,6 +87,8 @@ const Reports = () => {
   const [transactionTypeSearch, setTransactionTypeSearch] = useState("")
   const [dateRange, setDateRange] = useState<DateRange | undefined>(defaultDateRange)
   const [selectedInventoryIds, setSelectedInventoryIds] = useState<string[]>([])
+  // Names of selected entities/inventories: the search lists are paginated, so a selected one may drop out of them
+  const [selectedNames, setSelectedNames] = useState<Record<string, string>>({})
   const [inventorySearch, setInventorySearch] = useState("")
 
   // trigger api states
@@ -291,6 +293,8 @@ const Reports = () => {
     // Check if already selected
     if (!selectedEntityIds.includes(value)) {
       setSelectedEntityIds(prev => [...prev, value])
+      const label = filteredEntities.find(o => o.value === value)?.label
+      if (label) setSelectedNames(prev => ({ ...prev, [value]: label }))
     }
 
     // Clear search after selection
@@ -360,6 +364,8 @@ const Reports = () => {
     // Check if already selected
     if (!selectedInventoryIds.includes(value)) {
       setSelectedInventoryIds(prev => [...prev, value])
+      const label = filteredInventories.find((o: { value: string; label: string }) => o.value === value)?.label
+      if (label) setSelectedNames(prev => ({ ...prev, [value]: label }))
     }
 
     // Clear search after selection
@@ -852,7 +858,7 @@ const Reports = () => {
                 : vendorResponse?.data.find(v => v.id === id)
               return (
                 <Badge key={id} variant="secondary" className="flex items-center gap-2 px-2 py-1">
-                  <span>{entity?.name || id}</span>
+                  <span>{entity?.name || selectedNames[id] || id}</span>
                   <button
                     type="button"
                     onClick={(e) => {
@@ -904,7 +910,7 @@ const Reports = () => {
               const inventory = allInventoriesResponse?.data?.find((inv: StockReportItem) => inv.id === id)
               return (
                 <Badge key={id} variant="secondary" className="flex items-center gap-2 px-2 py-1">
-                  <span>{inventory?.name || id}</span>
+                  <span>{inventory?.name || selectedNames[id] || id}</span>
                   <button
                     type="button"
                     onClick={(e) => {

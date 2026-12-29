@@ -42,11 +42,6 @@ interface Transaction {
   createdAt: string
 }
 
-interface Summary {
-  totalAmount: number
-  totalPaid: number
-}
-
 export interface Entity {
   name: string
   no?: string | null
@@ -94,7 +89,6 @@ export const generatePDF = async (
   t: TFunction<'export'>,
   entity: Entity,
   transactions: Transaction[],
-  summary: Summary,
 ) => {
   const doc = await createPdfDocument()
   const pageWidth = doc.internal.pageSize.getWidth()
@@ -149,44 +143,6 @@ export const generatePDF = async (
       44,
     )
   }
-
-  // Summary boxes: Total | Paid | Receivable/Payable
-  const balanceDueTop = summary.totalAmount - summary.totalPaid
-  const isVendor = transactions.length > 0 && !!transactions[0].vendor
-  const balanceLabel = isVendor
-    ? t('transactionReportWithDetailsPdf.summary.payable')
-    : t('transactionReportWithDetailsPdf.summary.receivable')
-
-  const boxY = entity.phone ? 52 : 46
-  const boxH = 18
-  const usableWidth = pageWidth - 28
-  const gap = 4
-  const boxW = (usableWidth - gap * 2) / 3
-
-  const summaryBoxes = [
-    { label: t('transactionReportWithDetailsPdf.summary.totalAmount'), value: summary.totalAmount, color: [17, 24, 39] as [number, number, number] },
-    { label: t('transactionReportWithDetailsPdf.summary.totalPaid'), value: summary.totalPaid, color: [22, 101, 52] as [number, number, number] },
-    { label: balanceLabel, value: balanceDueTop, color: balanceDueTop > 0 ? [185, 28, 28] as [number, number, number] : [17, 24, 39] as [number, number, number] },
-  ]
-
-  summaryBoxes.forEach((box, i) => {
-    const bx = 14 + i * (boxW + gap)
-    doc.setFillColor(248, 250, 252)
-    doc.setDrawColor(203, 213, 225)
-    doc.setLineWidth(0.3)
-    doc.rect(bx, boxY, boxW, boxH, 'FD')
-
-    setPdfFont(doc, 'normal')
-    doc.setFontSize(7.5)
-    doc.setTextColor(100, 116, 139)
-    doc.text(box.label.toUpperCase(), bx + boxW / 2, boxY + 6, { align: 'center' })
-
-    setPdfFont(doc, 'bold')
-    doc.setFontSize(10)
-    doc.setTextColor(...box.color)
-    doc.text(formatNumber(box.value), bx + boxW / 2, boxY + 13, { align: 'center' })
-    doc.setTextColor(0, 0, 0)
-  })
 
   const tableRows: (string | Record<string, unknown>)[][] = []
   let subtotalQty = 0
@@ -348,7 +304,7 @@ export const generatePDF = async (
   ])
 
   autoTable(doc, {
-    startY: entity.phone ? 76 : 70,
+    startY: entity.phone ? 52 : 46,
     head: [[
       t('transactionReportWithDetailsPdf.tableHeaders.date'),
       t('transactionReportWithDetailsPdf.tableHeaders.trxNo'),

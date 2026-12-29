@@ -77,6 +77,11 @@ const InventoryMutateDrawer = ({
     value: uom.id,
     label: uom.name,
   }))
+  // The edited inventory's UOM may not be in the first page of the list; keep its name as an option
+  const currentUom = currentRow?.unitOfMeasurement
+  if (currentUom?.id && currentUom.name && !uomOptions.some(o => o.value === currentUom.id)) {
+    uomOptions.unshift({ value: currentUom.id, label: currentUom.name })
+  }
 
   const form = useForm<InventoryFormValues>({
     resolver: zodResolver(schema),

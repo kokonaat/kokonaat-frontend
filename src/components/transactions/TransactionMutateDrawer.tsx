@@ -43,6 +43,7 @@ import { useDebounce } from '@/hooks/useDebounce'
 import { useTranslation } from '@/hooks/useTranslation'
 import { Input } from '../ui/input'
 import { useUomList } from '@/hooks/useUom'
+import type { UomInterface } from '@/interface/uomInterface'
 import { generateTransactionDetailsPDF } from '@/utils/enums/transactionDetailsPdf'
 import { generateThermalPDF } from '@/utils/enums/thermalPdf'
 import { getTransactionById } from '@/api/transactionApi'
@@ -170,7 +171,28 @@ const TransactionMutateDrawer = ({
     { enabled: !!shopId && showInventoryFields }
   )
 
-  const uomList = useMemo(() => uomResponse.items || [], [uomResponse.items])
+  // The UOM list is paginated (10), so a selected inventory's UOM may not be in it and the
+  // combobox would show its raw id. Remember every UOM seen on inventories / the edited row.
+  const [seenUoms, setSeenUoms] = useState<Record<string, UomInterface>>({})
+  useEffect(() => setSeenUoms({}), [shopId])
+  useEffect(() => {
+    const found = [
+      ...inventoryList.map((i) => i.unitOfMeasurement),
+      ...(currentRow?.details ?? []).map((d) => d.unitOfMeasurement),
+    ].filter((u): u is NonNullable<typeof u> => !!u?.id && !!u.name)
+    if (!found.length) return
+    setSeenUoms((prev) => {
+      const next = { ...prev }
+      found.forEach((u) => { next[u.id] = { ...u, shopId: shopId || '' } })
+      return next
+    })
+  }, [inventoryList, currentRow, shopId])
+
+  const uomList = useMemo(() => {
+    const items = uomResponse.items || []
+    const extra = Object.values(seenUoms).filter((u) => !items.some((i) => i.id === u.id))
+    return [...items, ...extra]
+  }, [uomResponse.items, seenUoms])
   const uomOptions = useMemo(() => {
     return uomList.map((item) => ({
       value: item.id,
@@ -252,6 +274,14 @@ const TransactionMutateDrawer = ({
         newInputValues[i] = d.inventory?.id || ''
       })
       setInventoryInputValues(newInputValues)
+      // Seed labels: the edited row's inventories may not be in the first page of the inventory list
+      setSelectedInventoryOptionsCache((prev) => {
+        const next = { ...prev }
+        currentRow.details?.forEach((d) => {
+          if (d.inventory?.id && d.inventory.name) next[d.inventory.id] = { value: d.inventory.id, label: d.inventory.name }
+        })
+        return next
+      })
     }
   }, [currentRow, open]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -260,11 +290,14 @@ const TransactionMutateDrawer = ({
     const options = selectedBusinessEntity === BusinessEntityType.VENDOR
       ? createEntityOptions(flatVendorList)
       : createEntityOptions(flatCustomerList)
-    if (createdEntityCache && !options.some(opt => opt.value === createdEntityCache.id)) {
-      return [{ value: createdEntityCache.id, label: createdEntityCache.name }, ...options]
-    }
-    return options
-  }, [selectedBusinessEntity, flatVendorList, flatCustomerList, createdEntityCache])
+    // The edited row's partner may not be in the first page of the list; keep its name as an option
+    const editedPartner = selectedBusinessEntity === BusinessEntityType.VENDOR ? currentRow?.vendor : currentRow?.customer
+    const extras = [createdEntityCache, editedPartner]
+      .filter((e): e is { id: string; name: string } => !!e?.id && !!e.name)
+      .filter((e) => !options.some(opt => opt.value === e.id))
+      .map((e) => ({ value: e.id, label: e.name }))
+    return [...extras, ...options]
+  }, [selectedBusinessEntity, flatVendorList, flatCustomerList, createdEntityCache, currentRow])
 
   const inventories = form.watch('inventories') || []
   const cnfCost = Number(form.watch('cnfCost')) || 0

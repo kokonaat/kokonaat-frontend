@@ -78,10 +78,7 @@ export const TransactionsLedgerDownload = ({ transaction }: Props) => {
                 },
             }
 
-            await generatePDF(tExport, entity, ledgerData.transactions, {
-                totalAmount: ledgerData.totalAmount || 0,
-                totalPaid: ledgerData.paid || 0,
-            })
+            await generatePDF(tExport, entity, ledgerData.transactions)
 
             toast.success(tToast('transaction.ledgerDownloaded'))
         } catch (error) {

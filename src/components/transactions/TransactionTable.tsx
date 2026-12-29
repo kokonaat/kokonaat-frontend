@@ -77,6 +77,8 @@ const TransactionTable = ({
   const [selectedTransactionTypes, setSelectedTransactionTypes] = useState<string[]>([])
   const [selectedVendorIds, setSelectedVendorIds] = useState<string[]>([])
   const [selectedCustomerIds, setSelectedCustomerIds] = useState<string[]>([])
+  // Names of selected vendors/customers: the search list is paginated, so a selected one may drop out of it
+  const [selectedNames, setSelectedNames] = useState<Record<string, string>>({})
   const [transactionTypeSearch, setTransactionTypeSearch] = useState("")
   const [vendorSearch, setVendorSearch] = useState("")
   const [customerSearch, setCustomerSearch] = useState("")
@@ -119,6 +121,8 @@ const TransactionTable = ({
   const handleVendorSelect = (value: string) => {
     if (!value.trim() || selectedVendorIds.includes(value)) return
     setSelectedVendorIds(prev => [...prev, value])
+    const label = vendorOptions.find(o => o.value === value)?.label
+    if (label) setSelectedNames(prev => ({ ...prev, [value]: label }))
     setVendorSearch("")
   }
 
@@ -129,6 +133,8 @@ const TransactionTable = ({
   const handleCustomerSelect = (value: string) => {
     if (!value.trim() || selectedCustomerIds.includes(value)) return
     setSelectedCustomerIds(prev => [...prev, value])
+    const label = customerOptions.find(o => o.value === value)?.label
+    if (label) setSelectedNames(prev => ({ ...prev, [value]: label }))
     setCustomerSearch("")
   }
 
@@ -358,7 +364,7 @@ const TransactionTable = ({
                   className="flex items-center gap-1 px-2 py-1"
                 >
                   <span className="text-xs text-blue-600 dark:text-blue-400">
-                    {t('table.vendorBadgePrefix')} {vendor?.name || id}
+                    {t('table.vendorBadgePrefix')} {vendor?.name || selectedNames[id] || id}
                   </span>
                   <button
                     type="button"
@@ -382,7 +388,7 @@ const TransactionTable = ({
                   className="flex items-center gap-1 px-2 py-1"
                 >
                   <span className="text-xs text-green-600 dark:text-green-400">
-                    {t('table.customerBadgePrefix')} {customer?.name || id}
+                    {t('table.customerBadgePrefix')} {customer?.name || selectedNames[id] || id}
                   </span>
                   <button
                     type="button"

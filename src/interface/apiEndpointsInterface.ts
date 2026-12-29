@@ -88,6 +88,7 @@ export interface ApiEndpoints {
     createUser: string
     updateEmployee: string
     resetEmployeePassword: string
+    deleteEmployee: string
     employeePermissions: string
     modulePermissions: string
     changePassword: string

@@ -101,6 +101,7 @@ export interface UserListItem {
     email?: string
     phone: string
     createdAt: string | Date
+    isActive?: boolean
     shopWiseUserRoles: ShopWiseUserRole[]
 }
 
@@ -121,6 +122,7 @@ export interface UpdateEmployeeRequest {
     phone?: string
     roleId?: string
     moduleKeys?: string[]
+    isActive?: boolean
 }
 
 export interface ResetEmployeePasswordRequest {

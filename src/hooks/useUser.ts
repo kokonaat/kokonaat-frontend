@@ -2,6 +2,7 @@ import { useEffect } from "react"
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
     createUser,
+    deleteEmployee,
     fetchAssignableRoles,
     fetchCurrentUser,
     fetchEmployeePermissions,
@@ -122,6 +123,17 @@ export const useUpdateEmployee = () => {
     return useMutation({
         mutationFn: (payload: UpdateEmployeeRequest) => updateEmployee(payload),
         onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["userList"] })
+        },
+    })
+}
+
+export const useDeleteEmployee = () => {
+    const queryClient = useQueryClient()
+
+    return useMutation({
+        mutationFn: deleteEmployee,
+        onSettled: () => {
             queryClient.invalidateQueries({ queryKey: ["userList"] })
         },
     })

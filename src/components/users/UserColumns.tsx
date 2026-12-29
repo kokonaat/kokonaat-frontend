@@ -76,6 +76,23 @@ export function useUsersColumns(): ColumnDef<UserListItem>[] {
                 },
             },
             {
+                id: "status",
+                accessorFn: (row) => (row.isActive ? "active" : "inactive"),
+                header: ({ column }) => (
+                    <DataTableColumnHeader column={column} title={t('table.columns.status')} />
+                ),
+                cell: ({ row }) =>
+                    row.original.isActive ? (
+                        <Badge variant="outline" className="border-green-600 text-green-700 dark:text-green-400">
+                            {t('status.active')}
+                        </Badge>
+                    ) : (
+                        <Badge variant="outline" className="text-muted-foreground">
+                            {t('status.inactive')}
+                        </Badge>
+                    ),
+            },
+            {
                 accessorKey: "createdAt",
                 header: ({ column }) => (
                     <DataTableColumnHeader column={column} title={t('table.columns.createdAt')} />

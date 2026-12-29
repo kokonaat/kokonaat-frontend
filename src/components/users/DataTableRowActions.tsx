@@ -1,6 +1,7 @@
 import { DotsHorizontalIcon } from '@radix-ui/react-icons'
 import type { Row } from '@tanstack/react-table'
-import { KeyRound, Trash2, UserPen } from 'lucide-react'
+import { KeyRound, Trash2, UserCheck, UserPen, UserX } from 'lucide-react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
     DropdownMenu,
@@ -15,6 +16,9 @@ import type { UserListItem } from '@/interface/userInterface'
 import { useTranslation } from '@/hooks/useTranslation'
 import { useIsShopOwner } from '@/hooks/useShopPermissions'
 import { useUserStore } from '@/stores/userStore'
+import { useShopStore } from '@/stores/shopStore'
+import { useUpdateEmployee } from '@/hooks/useUser'
+import type { AxiosError } from 'axios'
 
 interface DataTableRowActionsProps<TData extends UserListItem> {
     row: Row<TData>
@@ -28,6 +32,25 @@ export function DataTableRowActions<TData extends UserListItem>({
     const { setOpen, setCurrentRow } = useUsers()
     const isShopOwner = useIsShopOwner()
     const currentUserId = useUserStore((s) => s.user?.id)
+    const shopId = useShopStore((s) => s.currentShopId)
+    const { mutate: updateEmployee, isPending } = useUpdateEmployee()
+
+    const toggleActive = () => {
+        if (!shopId) return
+        const isActive = !row.original.isActive
+        updateEmployee(
+            { userId: row.original.id, shopId, isActive },
+            {
+                onSuccess: () =>
+                    toast.success(tUsers(isActive ? 'bulkActions.activated' : 'bulkActions.deactivated', { count: 1 })),
+                onError: (err) =>
+                    toast.error(
+                        (err as AxiosError<{ message?: string }>).response?.data?.message ||
+                        tUsers(isActive ? 'bulkActions.activatingError' : 'bulkActions.deactivatingError'),
+                    ),
+            },
+        )
+    }
 
     if (!isShopOwner || row.original.id === currentUserId) {
         return null
@@ -67,6 +90,13 @@ export function DataTableRowActions<TData extends UserListItem>({
                     {tUsers('resetPasswordDialog.menuLabel')}
                     <DropdownMenuShortcut>
                         <KeyRound size={16} />
+                    </DropdownMenuShortcut>
+                </DropdownMenuItem>
+
+                <DropdownMenuItem disabled={isPending} onClick={toggleActive}>
+                    {row.original.isActive ? tUsers('status.deactivate') : tUsers('status.activate')}
+                    <DropdownMenuShortcut>
+                        {row.original.isActive ? <UserX size={16} /> : <UserCheck size={16} />}
                     </DropdownMenuShortcut>
                 </DropdownMenuItem>
 
